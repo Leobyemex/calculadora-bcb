@@ -8907,7 +8907,7 @@ class CalculadoraApp(tk.Tk):
                   f"R$ {fmt_brl(res['multa'])}"); r += 1
         if res["aplicar_juros"]:
             pct = float(res["juros_mensais_pct"]) * 100
-            linha(r, f"Juros ({pct:.1f}% a.m. × {float(res['meses_atraso_juros']):.2f} meses):".replace(".", ","),
+            linha(r, f"Juros ({pct:.1f}% a.m. × {float(res['meses_atraso_juros']):.2f} meses):".replace(".", ",").replace("a,m,", "a.m."),
                   f"R$ {fmt_brl(res['juros'])}"); r += 1
 
         linha(r, "Subtotal:", f"R$ {fmt_brl(res['subtotal'])}", bold=True); r += 1
@@ -8938,7 +8938,7 @@ class CalculadoraApp(tk.Tk):
             c13_juros = c13.get("juros", Decimal("0.00"))
             if c13_juros and c13_juros > 0:
                 pct = float(res["juros_mensais_pct"]) * 100
-                linha(r, f"(+) Juros do 13º ({pct:.1f}% a.m. × {float(c13.get('meses_juros', 0)):.2f} meses):".replace(".", ","),
+                linha(r, f"(+) Juros do 13º ({pct:.1f}% a.m. × {float(c13.get('meses_juros', 0)):.2f} meses):".replace(".", ",").replace("a,m,", "a.m."),
                       f"R$ {fmt_brl(c13_juros)}",
                       color=COLOR_VERDE); r += 1
 
