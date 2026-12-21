@@ -86,7 +86,7 @@ except Exception:
 # ===================== Configurações ===================== #
 
 APP_TITLE = "Calculadora do Cidadão — Correção de Valores"
-APP_VERSION  = "2.9.39"
+APP_VERSION  = "2.10.0"
 GITHUB_REPO  = "Leobyemex/calculadora-bcb"
 
 INDICES = {
