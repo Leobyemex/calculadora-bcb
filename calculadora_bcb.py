@@ -3850,7 +3850,8 @@ def F(tam, estilo=""):
     chave = (tam, estilo)
     if chave not in _FONTES:
         _FONTES[chave] = tkfont.Font(
-            family="Segoe UI", size=max(6, int(round(tam * _ESCALA_FONTE))),
+            family="Segoe UI Semibold" if "semi" in estilo else "Segoe UI",
+            size=max(6, int(round(tam * _ESCALA_FONTE))),
             weight="bold" if "bold" in estilo else "normal",
             slant="italic" if "italic" in estilo else "roman",
             underline="underline" in estilo)
@@ -3971,10 +3972,31 @@ class _Cabecalho(tk.Frame):
             w.bind("<Map>", ajustar, add="+")
 
 
-def _cartao(parent, titulo=""):
-    """Cartão branco arredondado, com título opcional."""
+def _cartao(parent, titulo="", info=""):
+    """Cartão branco arredondado, com título opcional. Com 'info', um ícone ao
+    lado do título abre e fecha o texto explicativo."""
     c = ttk.Frame(parent, style="Cartao.TFrame", padding=(14, 10, 14, 12))
-    if titulo:
+    if info:
+        topo = tk.Frame(c, bg=COLOR_PANEL)
+        topo.pack(fill="x", pady=(0, 6))
+        tk.Label(topo, text=titulo, bg=COLOR_PANEL, fg=COLOR_BCB_BLUE,
+                 font=F(10, "bold")).pack(side="left")
+        texto = tk.Label(c, text=info, bg="#eaf2fb", fg=COLOR_LABEL, font=F(9),
+                         justify="left", anchor="w", padx=12, pady=8)
+        c.bind("<Configure>", lambda e: texto.config(
+            wraplength=max(300, min(e.width - 56, 900))))
+
+        def alternar():
+            if texto.winfo_manager():
+                texto.pack_forget()
+                botao.state(["!selected"])
+            else:
+                texto.pack(fill="x", pady=(0, 8), after=topo)
+                botao.state(["selected"])
+        botao = ttk.Button(topo, style="Info.TButton", cursor="hand2",
+                           command=alternar)
+        botao.pack(side="left", padx=(8, 0))
+    elif titulo:
         tk.Label(c, text=titulo, bg=COLOR_PANEL, fg=COLOR_BCB_BLUE,
                  font=F(10, "bold"), anchor="w").pack(fill="x", pady=(0, 6))
     return c
@@ -4937,13 +4959,13 @@ class CalculadoraApp(tk.Tk):
                         wraplength=1000)
 
         elemento("Cartao.fundo", _img_caixa(
-            COLOR_PANEL, "#e1e6ed", 8, esticar=(600, 300)), border=9)
+            COLOR_PANEL, "#a9b7c8", 8, esticar=(600, 300)), border=9)
         style.layout("Cartao.TFrame", [("Cartao.fundo", {"sticky": "nswe"})])
         style.configure("Cartao.TFrame", background=COLOR_BG)
 
         # Campos
-        elemento("Campo.fundo", _img_caixa(COLOR_PANEL, "#b9c2ce"),
-                 ("disabled", _img_caixa(inativo, "#dde2e9")),
+        elemento("Campo.fundo", _img_caixa(COLOR_PANEL, "#8796a9"),
+                 ("disabled", _img_caixa(inativo, "#c3ccd8")),
                  ("focus", _img_caixa(COLOR_PANEL, acao, 6, 2)))
         style.layout("TEntry", [("Campo.fundo", {"sticky": "nswe", "children": [
             ("Entry.padding", {"sticky": "nswe", "children": [
@@ -4985,12 +5007,25 @@ class CalculadoraApp(tk.Tk):
             style.map(estilo, foreground=[("disabled", COLOR_PLACEHOLDER)],
                       background=[("active", base)])
         botao("BCB.TButton", acao, acao_hover, None, "white", (18, 6), F(10, "bold"))
-        botao("BCBSecondary.TButton", COLOR_PANEL, "#eaf0f7", "#b9c2ce",
+        botao("BCBSecondary.TButton", COLOR_PANEL, "#eaf0f7", "#8796a9",
               COLOR_LABEL, (16, 6), F(10))
-        botao("BCBSmall.TButton", COLOR_PANEL, "#eaf0f7", "#c8d0da",
+        botao("BCBSmall.TButton", COLOR_PANEL, "#eaf0f7", "#8796a9",
               COLOR_LABEL, (12, 4), F(9))
-        botao("Remover.TButton", COLOR_PANEL, "#fdecea", None, COLOR_ERROR,
+        botao("Remover.TButton", "#fdecea", "#f8cfcb", "#e9a19a", COLOR_ERROR,
               (4, 3), F(9), COLOR_PANEL)
+
+        # Ícone "i" que abre e fecha a explicação de um cartão
+        def icone_info(fundo, traco):
+            return _imagem(20, 20, [
+                (_ret(0, 0, 20, 20, 10), acao), (_ret(1.4, 1.4, 18.6, 18.6, 8.6), fundo),
+                (_ret(8.9, 4.6, 11.1, 6.8, 1.1), traco),
+                (_ret(9, 8.4, 11, 15.4, 0.6), traco)])
+        elemento("Info.icone", icone_info(COLOR_PANEL, acao),
+                 ("selected", icone_info(acao, "#ffffff")),
+                 ("active", icone_info("#dbe7f4", acao)),
+                 ("focus", icone_info("#dbe7f4", acao)), border=0, sticky="")
+        style.layout("Info.TButton", [("Info.icone", {"sticky": ""})])
+        style.configure("Info.TButton", background=COLOR_PANEL)
 
         # Caixas de seleção e opções
         def caixa(fundo, borda, marca=None):
@@ -5034,7 +5069,7 @@ class CalculadoraApp(tk.Tk):
             style.map(estilo, background=[("active", base)],
                       foreground=[("selected", texto_marcado)])
         opcao_botao("Nav.TRadiobutton", COLOR_BCB_BLUE, "#1b4070", acao,
-                    "#d3deec", "white", (12, 7), F(10))
+                    "#f1f5fa", "white", (12, 7), F(11, "semi"))
         opcao_botao("Seg.TRadiobutton", COLOR_BG, "#e4e9f0", "#dbe7f4",
                     COLOR_SUBTLE, COLOR_BCB_BLUE, (10, 3), F(9))
 
@@ -5097,9 +5132,9 @@ class CalculadoraApp(tk.Tk):
         nome = tk.Frame(topo, bg=COLOR_BCB_BLUE)
         nome.pack(side="left")
         tk.Label(nome, text="Calculadora do Cidadão", bg=COLOR_BCB_BLUE, fg="white",
-                 font=F(11, "bold")).pack(anchor="w")
+                 font=F(12, "semi")).pack(anchor="w")
         tk.Label(nome, text=f"Correção de valores · v{APP_VERSION}",
-                 bg=COLOR_BCB_BLUE, fg="#a9bcd3", font=F(9)).pack(anchor="w")
+                 bg=COLOR_BCB_BLUE, fg="#c9d7e7", font=F(9)).pack(anchor="w")
 
         rodape = tk.Frame(lateral, bg=COLOR_BCB_BLUE)
         rodape.pack(side="bottom", fill="x", padx=4)
@@ -5107,7 +5142,7 @@ class CalculadoraApp(tk.Tk):
                  font=F(9, "bold"), padx=8, pady=1).pack(anchor="w", pady=(0, 6))
         self.clock_var = tk.StringVar()
         tk.Label(rodape, textvariable=self.clock_var, bg=COLOR_BCB_BLUE,
-                 fg="#a9bcd3", font=F(9)).pack(anchor="w")
+                 fg="#c9d7e7", font=F(9)).pack(anchor="w")
 
         # Cabeçalho da tela
         outer = tk.Frame(self, bg=COLOR_BG)
@@ -5157,8 +5192,8 @@ class CalculadoraApp(tk.Tk):
         for i, tela in enumerate(self.notebook.tabs()):
             if i in (0, 3):
                 tk.Label(lateral, text="Correção" if i == 0 else "Previdenciário",
-                         bg=COLOR_BCB_BLUE, fg="#a9bcd3", font=F(9)).pack(
-                             anchor="w", padx=4, pady=(12, 4))
+                         bg=COLOR_BCB_BLUE, fg="#b9cbe0", font=F(10, "semi")).pack(
+                             anchor="w", padx=4, pady=(14, 4))
             ttk.Radiobutton(
                 lateral, text=self.notebook.tab(tela, "text"), value=i,
                 variable=nav_var, style="Nav.TRadiobutton", cursor="hand2",
@@ -7723,15 +7758,11 @@ class CalculadoraApp(tk.Tk):
         # até o botão Calcular e o resultado.
         tab = self._pagina(tab_outer)
 
-        ttk.Label(
-            tab,
-            text=("Atualização de débito único do termo (valor cheio) por IPCA, "
-                  "com multa, juros, honorários e abatimentos opcionais."),
-            style="Info.TLabel"
-        ).pack(fill="x", pady=(0, 6))
-
         # === Bloco: Débito ===
-        deb_frame = _cartao(tab, "Débito Original")
+        deb_frame = _cartao(
+            tab, "Débito Original",
+            info="Atualização de débito único do termo (valor cheio) por IPCA, "
+                 "com multa, juros, honorários e abatimentos opcionais.")
         deb_frame.pack(fill="x", pady=(0, 10))
 
         deb_inner = tk.Frame(deb_frame, bg=COLOR_PANEL)
@@ -7773,10 +7804,17 @@ class CalculadoraApp(tk.Tk):
         self.cb_cob_indice.grid(row=1, column=3, sticky="w", padx=4, pady=(8, 0))
 
         # === Bloco: Várias competências (opcional) ===
-        comp_frame = _cartao(tab, "Débito em várias competências (opcional)")
+        comp_frame = _cartao(
+            tab, "Débito em várias competências (opcional)",
+            info="Quando marcado, cada competência é tratada individualmente: "
+                 "corrigida pelo IPCA da sua própria data até a Data de Atualização "
+                 "e com juros calculados em MESES INTEIROS (igual ao SEI). "
+                 "Importante: digite na Data de Atualização a data exata do "
+                 "relatório/cálculo, pois é ela que define os meses de juros.")
         comp_frame.pack(fill="x", pady=(0, 10))
         comp_inner = tk.Frame(comp_frame, bg=COLOR_PANEL)
         comp_inner.pack(fill="x")
+        comp_inner.columnconfigure(0, minsize=740)   # largura da tabela
 
         self.cob_multimes_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -7784,16 +7822,6 @@ class CalculadoraApp(tk.Tk):
             variable=self.cob_multimes_var,
             command=self._cob_toggle_multimes).grid(
             row=0, column=0, sticky="w", padx=4, columnspan=3)
-
-        tk.Label(comp_inner,
-                text="Quando marcado, cada competência é tratada individualmente: "
-                "corrigida pelo IPCA da sua própria data até a Data de Atualização "
-                "e com juros calculados em MESES INTEIROS (igual ao SEI). "
-                "Importante: digite na Data de Atualização a data exata do "
-                "relatório/cálculo, pois é ela que define os meses de juros.",
-                bg=COLOR_PANEL, fg=COLOR_SUBTLE, font=F(9),
-                wraplength=740, justify="left").grid(
-            row=1, column=0, columnspan=3, sticky="w", padx=4, pady=(2, 4))
 
         # Cabeçalho da tabela
         self.cob_comp_header = _Cabecalho(
@@ -7846,7 +7874,13 @@ class CalculadoraApp(tk.Tk):
         self.rb_multa_ori.grid(row=0, column=4, sticky="w", padx=4)
 
         # === Bloco: Juros ===
-        juros_frame = _cartao(tab, "Juros de Mora")
+        juros_frame = _cartao(
+            tab, "Juros de Mora",
+            info="Juros de mora habilitados por padrão. Correm a partir da "
+                 "Data de Notificação (Portaria IPREM 51/2022, art. 28), 1% a cada "
+                 "mês COMPLETO (ex.: notificado em 13/11 → 1% a partir de 13/12). "
+                 "Se ainda não houve notificação formal, desmarque ou selecione "
+                 "\"Data de origem do débito\".")
         juros_frame.pack(fill="x", pady=(0, 10))
         juros_inner = tk.Frame(juros_frame, bg=COLOR_PANEL)
         juros_inner.pack(fill="x")
@@ -7877,17 +7911,6 @@ class CalculadoraApp(tk.Tk):
             juros_inner, text="Data de origem do débito",
             variable=self.cob_juros_desde, value="origem")
         self.rb_juros_orig.grid(row=0, column=5, sticky="w", padx=4)
-
-        # Aviso explicativo sobre quando usar os juros
-        tk.Label(juros_inner,
-                text="ℹ Juros de mora habilitados por padrão. Correm a partir da "
-                "Data de Notificação (Portaria IPREM 51/2022, art. 28), 1% a cada "
-                "mês COMPLETO (ex.: notificado em 13/11 → 1% a partir de 13/12). "
-                "Se ainda não houve notificação formal, desmarque ou selecione "
-                "\"Data de origem do débito\".",
-                bg=COLOR_PANEL, fg=COLOR_SUBTLE, font=F(9),
-                wraplength=740, justify="left").grid(
-            row=1, column=0, columnspan=6, sticky="w", padx=4, pady=(4, 0))
 
         # === Bloco: Honorários ===
         honor_frame = _cartao(tab, "Honorários")
@@ -7952,7 +7975,7 @@ class CalculadoraApp(tk.Tk):
                                        style="BCBSmall.TButton",
                                        command=self._cob_add_parcela)
         self.btn_add_parc.pack(side="left")
-        self.btn_add_parc.configure(state="disabled")
+        self._cob_toggle_parcelas()   # começa escondida
 
         # Linha 2: 13º crédito
         sep = ttk.Separator(abat_inner, orient="horizontal")
@@ -8470,6 +8493,11 @@ class CalculadoraApp(tk.Tk):
         self.rb_parc_sim.configure(state=st)
         self.rb_parc_nao.configure(state=st)
         self.btn_add_parc.configure(state=st)
+        # A tabela só aparece com a opção marcada
+        if self.cob_parcelas_var.get():
+            self.parc_frame.grid()
+        else:
+            self.parc_frame.grid_remove()
         for p in self.cob_parcelas:
             p["data"].configure(state=st)
             p["valor"].configure(state=st)
@@ -8522,6 +8550,10 @@ class CalculadoraApp(tk.Tk):
             self.btn_cob_add_comp.config(state=estado)
         except Exception:
             pass
+        # A tabela só aparece com a opção marcada
+        for w in (self.cob_comp_header, self.cob_comp_rows_frame,
+                  self.btn_cob_add_comp):
+            w.grid() if ativo else w.grid_remove()
         # Habilita/desabilita os campos das linhas existentes
         for r in getattr(self, "cob_comp_rows", []):
             for k in ("comp", "desc", "valor"):
