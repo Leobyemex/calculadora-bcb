@@ -28,7 +28,7 @@ python -m pip install --upgrade --quiet reportlab
 
 echo  [4/5] Compilando executavel (pode demorar 3-5 minutos)...
 cd /d "%~dp0"
-python -m PyInstaller --onefile --windowed --name CalculadoraBCB --noconfirm ^
+python -m PyInstaller --onefile --windowed --icon icone.ico --name CalculadoraBCB --noconfirm ^
   --collect-all openpyxl --collect-all reportlab ^
   calculadora_bcb.py
 if %ERRORLEVEL% NEQ 0 ( echo  ERRO. & pause & exit /b 1 )

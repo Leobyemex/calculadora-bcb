@@ -13,6 +13,7 @@ exportação XLSX estilizada e geração de PDF.
 """
 
 import base64
+import ctypes
 import csv
 import json
 import math
@@ -86,7 +87,7 @@ except Exception:
 # ===================== Configurações ===================== #
 
 APP_TITLE = "Calculadora do Cidadão — Correção de Valores"
-APP_VERSION  = "2.10.0"
+APP_VERSION  = "2.10.1"
 GITHUB_REPO  = "Leobyemex/calculadora-bcb"
 
 INDICES = {
@@ -4115,6 +4116,191 @@ def _bind_valor_format(entry):
     entry.bind("<FocusOut>", on_focus_out, add="+")
 
 
+# Ícone do programa (o mesmo de icone.ico), em PNG por tamanho.
+_ICONE = {
+    48: (
+        "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAMG0lEQVR42sWaXYwk11XHf+fequ6e"
+        "7pmd9X7E9u5ikhBvVrGcgIMJmAcQRA5KULIRnkWOkOABCfJAAmsEyBBGGxEIDuGBB0DiKQqOnF0M"
+        "UiIshISAoCjWGl7skNiYDzvrddbr/ZydmZ7uqnsOD7c+bnX3rNkIKS31TFX1ra7z8T/n/M+5Dbu9"
+        "1s1x2jzf7dfaac+6ud0+lsU3meeMBIA7T24cyHrj+0z1KOXkNlSrRQooWp93/ivpOkVBQzwN9efM"
+        "r6uOxcl1MX3RdOnfXvvLH73YKHLmRHhjBaqFdz3y0jssHz0ioTxO1t+Hy8AsvlEwxUxB6/P4mVl9"
+        "XK3BwEJyr2GqgMV7LcRrlq5TLBRoMb6GyJcpiz+6+MT7n2V93XHqlO6uQGX57/mN878qrv/74vtL"
+        "OtnAwrQ2d3xwJbyZIc25JYJXgqaC18rUlk+vmbbCY7VhHM45lw3QcjK1crL++hc/+GnWzXFK4sKO"
+        "AqfNc0LCkUfOfdaPDp7U7UugoTTMYyZd64d4WAuilghSfbeFyhvtOpvxFlSKqwIhrm2MoYAZGoIh"
+        "3vX3SNi5/OeXTv/MR1M4+cbypyQcfuTcx7Llg5/UrdcLTJ1BKzwGhOrL44MEQ8xAqmMMofaSJdeq"
+        "9WKI0VwHEKtiwmjhR20EEwOHBawYl76/+p6luz9QbP/Vz36FtdOeb5wxiS7BDp08f7fP8uew4AmF"
+        "i89JLarNAwTDiTItlKCJ5S2FTauIJTHRsbwpToyeF1TrIE4gl3gTVUMkgDjR8AMXn1x7jrXTLuMe"
+        "BESdO/eo6416YetyiSTCJ7DBDCcwLZTtScntezzDngNziZIyozRVwFbCNbCJHh1PAt++MmaQO/oZ"
+        "UYla6Vb4ylklko1cKG/8LvBQEwOHfuuV/b6w/0bcimlBBzYWmgB1YuxMA/uGjt8+fjvvvXeF5b67"
+        "SRK3m6Z4M9ieBP7x2Uuc+sI3uXBlzFLuCFp5i9ZrlcciMCxMCNvfd/lLv/hqBuCm8oPSH+7RnesK"
+        "uK4FWzyXQVnK4czH38y9dy39v9SpPcOMh3/sMO9+2yoPPvov3BgXZA6sCXaSDGeCheDy4SCU+sPA"
+        "X2fRTuUxXFb713VhE7OIF+PqVsmv//RB7r1riUmp9DPH1k7Bja0JzsktCa5qLC/1WB72mBTK0cPL"
+        "fPQDb+F3Pvd1Du7JKEOV7ucDO6LS2TGALOJI9mAmqFag6mabaI8IoQeOjlCDnnd8+Ssv8CuPPUUZ"
+        "FJE3AswiGiD88cn38dBP3oMaPPCO/fTqOGiK20xCqDOf6WqjQJObO1mj8kJyoxMjc1Ab+7OPf42X"
+        "z19ldXWJEPSWhPfecf3GmM98/qs89N57cEDmBCezMqRyJXJW1CTr8JckJ88WKaGiDdYt471BjveC"
+        "iLslBZwTBoMcLzFfRA/GbDWbyTpZqeFPyowHqjwPMy5LMaidzCISsdwY6xZesQDbHBvr1IyFltco"
+        "UyVqo0DDbWQBlFKOMiOEE0EkKnNL+Jd473zWvRlstI2B1AOqileNMDEWc5sGYl1rTScFYZDFinwr"
+        "MWCwMykJwbrKJ0azNAZqvqRURbDjAdoSTpqDa8bYIVjNc37tIz/Cf71y5ZaFr1+jQc7Jn3ug64Kq"
+        "es8GbDRo24fUfUQbxI3GdGFTK9NAqwKdGR/68WP8xA+99TuvA8Mee0Z9ghreSUX6urCtYdOh6jYX"
+        "xC2NFaxDiWkocaJgAqGVYY+VYe87rsTpdxokcTZPs9vY0KaRazxgZhW1pYFNl9AlnVSVQtXg6o1p"
+        "zK5mLPU8K0sZhnF9q6QoFRAyL+wdZYgImzsl25OASLT4vpU8iYE61qTNNtatxqb1cWC+kFlMaykP"
+        "aTNQy+GrvpX/ubDNty9P8L795PvfssL2JPD8K1v4ClalGkcPjVgdZvz7y5tolfeDGrfv7fO2O4dz"
+        "QWzoXIcXg7ebs5MYqFOUJrCpSroa4lJsxn/jiZJnEgUVmBTGzlQZTxUnQp5Vpi1hZ6r0M400JI/F"
+        "yzkYT0KVviXpyBZwIJ2pSWFBDGAhCZhFDbguCMaWWtQVlQpetaFqvIq015tOcqYQxOwji2WoPaIB"
+        "JN7smkLWLEhg03FZN4hFYP9KHrNP9bzRwDEaePaOMvp5m5XyLMbAaOAZDoRSFRPDxLhtJUPSDDaX"
+        "hRIZZgcBTSFD8XUrKKnwbWxIpaRVaFc17tzX547b+qhFOpH5KEgvc9x/9ypliGvr6wD3vXW1ZSNS"
+        "j4qsiZddYVONXQytKnEnBtI+lnmXWaTToiHxgLA9CVy4Oo0eUGPQ8xzaF/P6+cuT2FlVxO3wvgHi"
+        "jT899wzPbl6g7zIU5ZcO38+7lu/oFDJMFsig3cDWuRiwZG7TFb7lHy2wBXj54g6XNqaNhctgrCx5"
+        "tiaBly6O6VVBvFMG9mR9nvUv8/Hnn2LJ5zgRtsod/nPrCn9/3893uJDZbrBhl0IW6kAlBkenElfR"
+        "Jl0uZBhqRj+TNg4qJUo18qzNQoHYK13TCcOsx4F8iGL0XcZEyzYLNdE/Axub7850jo02PUHX8rFx"
+        "iDWgJVctC54GI7N4oQwRy65SpIZ1WRpehAxBzSgri5amuIRPW0NdpAsbbGZ0qTOFLIUNqfDdjqxL"
+        "JYQj+wdIkh4HuWNl6Bn0HJvjEEmewAqe1VVBr9obzy3SgUIHNl2aPdcP1MUMSYVPxn0VGFIytzrK"
+        "WB0tzyYV+rnw9iOjpg7EHgOC7TYOn1FpNxpRD5PnYkDTSXILm3Tc1yF5xGbk0saUc6/vICKYGf3c"
+        "cfTwiGmpvPjqNmpxrBgw3nVkFe/eoPG3mjrP9gWzhawubnP9QLe5XzDS6FjqwtUp42kgcw4ENncK"
+        "Nsclm5PAxnZJP491clyUbGzofAe2YL7fYQKzz06zYloHtC4O1lq+MzKvmvqmMld/RYhB66Ik3kvT"
+        "93tfXa+ODShMEYRMHIaRiaPs0JNaSDcPm6TNFQuRYHUhFBKiNttKxkLWTixiIcu9MC2NzFcr1ejl"
+        "jiIYZWitVJbgPBzKVigscGG6iUcYlzsc3Pu9Xc9YMkieTSyW9CjdIE5nocbscd3smwaCKlpxpjff"
+        "vsRo4JtEsdRzLA88w77HzDpUYs+q8B53hDPvPMFzm6/Rcx4BHr7jnbHKG2iIE2rDzcOmaeQ1mVm1"
+        "WWgDU2s2JGZnoxgOJZTK09+8xIPvvjOOFnPH4f2DBZMKuOO2/sIYPf6mYxx/07HO9cm0pN/LePrr"
+        "5ymmBW6YxZFLOh1pGqwKEWo3GjaqYi+YFtW+gyZzonb7J5TKyjDjL/72RV44t9EE6KJxyc1GKVaN"
+        "Kes3QL+X8dKr1/iTL55lNMwJIczIEBLhkbgHwQuNAtk4/KtONjdBXKVydxJWnWcOrm9N+OAn/oEz"
+        "//wSlzcmTIrAtFCm5U3ehTItAtMyUBRKWb2LQrmyscPf/NPz/NTHvsDrVzbpede0jTYz3sTMTHBW"
+        "jieB4msxi1X7TQcffupx3xt9JOxcLyO0OpsLTWA5iS7fmZQcOThkecl3GWNnstHdkZGK+VoyuN0e"
+        "T/jWhevkmTDIPVoxY5udkJthGkrJ+pkWO1/aPPsHH2Jtzdd1QLzjU1psn0CcoIVVnHZmShwJXC9z"
+        "9LOMS9fGvHYlNLPKTg+xqJOazS7VpsnKKAe1rvDzKT3Wt1DgxT7ZDMj4xhlj7bTffOL4xeGxh6Zu"
+        "sPqgFeMSUwfIblNiU8N7yAUyHyfLuRdyB7kXMqnPhdxD5uK65pqL0wrnYvNkthtsKuFNC8mGOcXW"
+        "720889jjrK15zpwJMrvBfeDEk3/me6u/rDtXzUwDZr5Js82elyZNbWib8IaKLOikFlDibpHSBbBR"
+        "M4vjasmGTovNz22e/cNfqGTVmP/Tqr5uwinRA2tPPiq4U7gss2ILNITKDPPjvhQmu8Gmo0zCbXQm"
+        "z1tIKb2YiBeXY2FqaPjUjbOf/gSsOzi1YKO7+ZFH3M4/8OEn7jOf/aaovl98vhw313SGLaYK6MJN"
+        "iHZIPGN5WyD8zHathZ1tjL9Di8/cOPvY07PC3+THHu1O+L4Pf/4I9O8XK95uqnvRIFC2PxlINkg0"
+        "mdyR7jQmP+6ISS0056ZaCdF+p5q7hrP/yMU9c/Wrp74VZYqY/78PLdfNsXb6u/9zm/V1x9rarnL8"
+        "LxHbWdaEpxlBAAAAAElFTkSuQmCC"),
+    32: (
+        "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"
+        "AAAASUVORK5CYII="),
+    16: (
+        "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACxUlEQVR42k2Ty2udZRCHn3m/95yc"
+        "pE3TXEwDarRBhQpa24XauugmG7sSrSvdFOtfoC2I4jFSENy4daHdiIpQcKduahAVtS2lCCIKpfbi"
+        "oiZN09Scc/K9c3HxxeisZmCYeX5zEbqRWBCfffXPp1Juzd+4eXu43+uDq6AFvAZTUI0qw/R4e1B6"
+        "vTPLnz39Ld1uEoB7X7n2mrSGT9bF0v7ZzF3bhXADNyKUsMZfWl3n3G/LtChhg7U3l08fOSmzJ64f"
+        "TNXQ96u37/DsvrZ+eOxuAQcCEP6zBMBL752PTxav5J3b2+jG2qHsRQ9X1VAMej178oHxvHJrjQMv"
+        "fwThiDQFIgJ3+OHUUQ7smeDUl7+qjFSVaxzOYaWNFcFV1ILeoHDp+k06rWqrtwDrG8p6v0bVQFXC"
+        "VcJKOxMa4YVwhTByrnALBqGk/xGEBTknCAdXwhSJEjncCDcklP6gZnpyhu8+ONpgRzTqRUBgZmoH"
+        "/cE1JBS84GpkTMEKYYVwI6XE7D27iIDpnUOIwI1bG4hAlRLh1uSagivZvSY8E1aoUhARfLp4haLO"
+        "vrkxQuDCpVVaFRx/fg850TT0hiLj1uzZFDdDRHjk/jHUnPtmttGhRceGqKpmkWYG3lB7KBmtoWpt"
+        "SnAAJne0KeZMjXS4mK/y9cZlRqshnuAg4rFJUEAbAglvNAlOBHzz8zK1G2W38H7nHJ//cR5Smxfn"
+        "HqWNgP87gyI5vNRhOcJL5AQi8NjcGLUbs7s6PNd6mI63GU1tJmMEKgctgWuElpLd7CvXjddbVeQL"
+        "vy8pPCjz+6e3jmg3e3lhZu9W/NMvV0kVlWstYfGFAEwdOf1Gqtpv13Utjz80zsRoa/NQHPeCu0I4"
+        "Kyt3+PHiZXIyvPTe+vvsuwtCt5tYWPCpZz4+JFWeX/prZZh+T3AHq8E3X1oNUsTYxLaBlsGZ9bPv"
+        "LEI3/QPswb+APR57UAAAAABJRU5ErkJggg=="),
+}
+
+
+# ===================== Atalho na Área de Trabalho ===================== #
+
+def _pastas_area_de_trabalho():
+    """Área de Trabalho do usuário (mesmo no OneDrive) e a comum a todos."""
+    pastas = []
+    for csidl in (0x10, 0x19):
+        buf = ctypes.create_unicode_buffer(260)
+        ctypes.windll.shell32.SHGetFolderPathW(None, csidl, None, 0, buf)
+        pastas.append(buf.value)
+    return pastas
+
+
+def _ha_atalho_para(nome_exe, pastas):
+    """True se algum atalho dessas pastas já abre um programa com esse nome."""
+    nome = nome_exe.lower()
+    for pasta in pastas:
+        if not os.path.isdir(pasta):
+            continue
+        for arq in os.listdir(pasta):
+            if not arq.lower().endswith(".lnk"):
+                continue
+            try:
+                with open(os.path.join(pasta, arq), "rb") as f:
+                    dados = f.read().lower()
+            except OSError:
+                continue
+            if nome.encode("utf-16-le") in dados or nome.encode() in dados:
+                return True
+    return False
+
+
+def _criar_atalho(caminho_lnk, exe):
+    """Cria um atalho do Windows (.lnk). Usa a interface do próprio Windows em
+    vez do PowerShell, que pode estar bloqueado por política."""
+    ole32 = ctypes.windll.ole32
+
+    def guid(texto):
+        g = (ctypes.c_byte * 16)()
+        ole32.CLSIDFromString(texto, g)
+        return g
+
+    def chamar(obj, indice, tipos, *args):
+        tabela = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+        ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *tipos)(
+            tabela[indice])(obj, *args)
+
+    def liberar(obj):
+        tabela = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+        ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(tabela[2])(obj)
+
+    texto = [ctypes.c_wchar_p]
+    ole32.CoInitialize(None)
+    link, arquivo = ctypes.c_void_p(), ctypes.c_void_p()
+    ctypes.oledll.ole32.CoCreateInstance(
+        guid("{00021401-0000-0000-C000-000000000046}"), None, 1,
+        guid("{000214F9-0000-0000-C000-000000000046}"), ctypes.byref(link))
+    try:
+        chamar(link, 20, texto, exe)                             # SetPath
+        chamar(link, 9, texto, os.path.dirname(exe))             # SetWorkingDirectory
+        chamar(link, 7, texto, APP_TITLE)                        # SetDescription
+        chamar(link, 17, texto + [ctypes.c_int], exe, 0)         # SetIconLocation
+        chamar(link, 0, [ctypes.c_void_p, ctypes.c_void_p],      # -> IPersistFile
+               guid("{0000010B-0000-0000-C000-000000000046}"),
+               ctypes.byref(arquivo))
+        try:
+            chamar(arquivo, 6, texto + [ctypes.c_int], caminho_lnk, 1)   # Save
+        finally:
+            liberar(arquivo)
+    finally:
+        liberar(link)
+
+
 # ===================== Aplicação principal ===================== #
 
 
@@ -4175,6 +4361,9 @@ class CalculadoraApp(tk.Tk):
 
         # Tutorial de boas-vindas (aparece apenas na primeira vez)
         self.after(400, self._verificar_tutorial)
+
+        # Atalho na Área de Trabalho (só na primeira abertura do .exe)
+        self.after(1500, self._verificar_atalho)
 
         # Verifica atualizações em background (após 3 s para não atrasar a abertura)
         self.after(3000, self._verificar_atualizacao)
@@ -4876,24 +5065,44 @@ class CalculadoraApp(tk.Tk):
                 pass
         return "auto"
 
-    def _salvar_pref_tamanho(self, tamanho):
+    def _ler_config(self):
+        path = self._arquivo_config()
+        if path and os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        return {}
+
+    def _salvar_config(self, chave, valor):
+        """Grava uma preferência, mantendo as demais (ex.: tutorial_visto)."""
         path = self._arquivo_config()
         if not path:
             return
-        # Mantém o que já está no config (ex.: tutorial_visto)
-        cfg = {}
-        if os.path.exists(path):
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    cfg = json.load(f)
-            except Exception:
-                pass
-        cfg["tamanho"] = tamanho
+        cfg = self._ler_config()
+        cfg[chave] = valor
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f)
         except Exception:
             pass
+
+    def _verificar_atalho(self):
+        """Cria o atalho na Área de Trabalho uma única vez por usuário. Se a
+        pessoa apagar, não volta; se já houver um, não duplica."""
+        if (os.name != "nt" or not getattr(_sys, "frozen", False)
+                or self._ler_config().get("atalho_criado")):
+            return
+        try:
+            exe = os.path.abspath(_sys.executable)
+            pastas = _pastas_area_de_trabalho()
+            if not _ha_atalho_para(os.path.basename(exe), pastas):
+                _criar_atalho(
+                    os.path.join(pastas[0], "Calculadora do Cidadão.lnk"), exe)
+            self._salvar_config("atalho_criado", True)
+        except Exception:
+            pass   # sem permissão: o programa segue normalmente
 
     def _aplicar_tamanho_inicial(self):
         self._tamanho_atual = self._carregar_pref_tamanho()
@@ -4920,7 +5129,7 @@ class CalculadoraApp(tk.Tk):
             except Exception:
                 pass
         if salvar:
-            self._salvar_pref_tamanho(tamanho)
+            self._salvar_config("tamanho", tamanho)
 
     def _build_styles(self):
         style = ttk.Style(self)
@@ -5115,13 +5324,10 @@ class CalculadoraApp(tk.Tk):
     }
 
     def _build_ui(self):
-        marca = _imagem(32, 32, [
-            (_ret(0, 0, 32, 32, 7), COLOR_BCB_BLUE_LIGHT),
-            (_ret(7, 17, 11.5, 25, 1), "#ffffff"),
-            (_ret(13.7, 12, 18.2, 25, 1), "#ffffff"),
-            (_ret(20.5, 7, 25, 25, 1), "#ffffff")])
-        self._imgs.append(marca)
-        self.iconphoto(True, marca)
+        icones = [tk.PhotoImage(data=png) for png in _ICONE.values()]
+        self._imgs += icones
+        marca = icones[1]
+        self.iconphoto(True, *icones)
 
         # Menu lateral
         lateral = tk.Frame(self, bg=COLOR_BCB_BLUE, padx=12, pady=16)

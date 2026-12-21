@@ -39,7 +39,7 @@ echo.
 echo --- Compilando (formato pasta) - 3 a 5 min ---
 REM etiqueta de versao gravada na _internal (usada para concluir atualizacoes)
 (echo %VER%)> build_version.txt
-%PY% -m PyInstaller --onedir --windowed --name CalculadoraBCB --noconfirm ^
+%PY% -m PyInstaller --onedir --windowed --icon icone.ico --name CalculadoraBCB --noconfirm ^
   --collect-all openpyxl --collect-all reportlab ^
   --add-data "build_version.txt;." ^
   calculadora_bcb.py
